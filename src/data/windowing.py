@@ -19,6 +19,9 @@ class WindowingConfig:
     label_consistency_threshold: float = 0.8
     exclude_empty: bool = True
     exclude_inconsistent: bool = True
+    exclude_th_out_of_range: bool = True
+    temperature_range: tuple[float, float] = (10.0, 40.0)
+    humidity_range: tuple[float, float] = (15.0, 90.0)
     window_length: int = field(init=False)
     stride_length: int = field(init=False)
 
@@ -53,6 +56,8 @@ def extract_windows(df: pd.DataFrame, config: WindowingConfig, user_id: str) -> 
             mode_pos = int(np.argmax(counts))
             label_mode = str(label_values[mode_pos])
             distribution = {str(label): float(count / config.window_length) for label, count in zip(label_values, counts, strict=True)}
+            temperature = float(np.nanmean(temp[start:end]))
+            humidity_mean = float(np.nanmean(humidity[start:end]))
             windows.append(
                 {
                     "window_id": f"{session_id}_w{win_idx:04d}",
@@ -66,8 +71,9 @@ def extract_windows(df: pd.DataFrame, config: WindowingConfig, user_id: str) -> 
                     "label_mode": label_mode,
                     "label_consistency": float(distribution[label_mode]),
                     "label_distribution": distribution,
-                    "temperature": float(np.nanmean(temp[start:end])),
-                    "humidity": float(np.nanmean(humidity[start:end])),
+                    "temperature": temperature,
+                    "humidity": humidity_mean,
+                    "th_out_of_range": _is_th_out_of_range(temperature, humidity_mean, config),
                     "empty_ratio": float(np.nanmean(is_empty[start:end])),
                     "n_samples": config.window_length,
                 }
@@ -78,7 +84,7 @@ def extract_windows(df: pd.DataFrame, config: WindowingConfig, user_id: str) -> 
 def filter_windows(windows: list[dict[str, Any]], config: WindowingConfig) -> tuple[list[dict[str, Any]], dict[str, int]]:
     """empty_ratio와 label consistency 기준으로 윈도우를 필터링한다."""
     kept: list[dict[str, Any]] = []
-    excluded = {"empty_ratio_high": 0, "label_inconsistent": 0}
+    excluded = {"empty_ratio_high": 0, "label_inconsistent": 0, "th_out_of_range": 0}
     for window in windows:
         if config.exclude_empty and window["empty_ratio"] >= config.empty_ratio_threshold:
             excluded["empty_ratio_high"] += 1
@@ -86,10 +92,26 @@ def filter_windows(windows: list[dict[str, Any]], config: WindowingConfig) -> tu
         if config.exclude_inconsistent and window["label_consistency"] < config.label_consistency_threshold:
             excluded["label_inconsistent"] += 1
             continue
+        if config.exclude_th_out_of_range and window.get("th_out_of_range", False):
+            excluded["th_out_of_range"] += 1
+            continue
         kept.append(window)
     total = len(windows)
     print(f"[filter_windows] kept={len(kept)}/{total}, excluded={excluded}", flush=True)
     return kept, excluded
+
+
+def _is_th_out_of_range(temperature: float, humidity: float, config: WindowingConfig) -> bool:
+    temp_min, temp_max = config.temperature_range
+    hum_min, hum_max = config.humidity_range
+    return (
+        not np.isfinite(temperature)
+        or not np.isfinite(humidity)
+        or temperature < temp_min
+        or temperature > temp_max
+        or humidity < hum_min
+        or humidity > hum_max
+    )
 
 
 def windows_to_arrays(windows: list[dict[str, Any]]) -> dict[str, Any]:

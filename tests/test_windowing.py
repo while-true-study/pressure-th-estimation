@@ -45,7 +45,18 @@ def test_filter_windows() -> None:
     ]
     kept, excluded = filter_windows(windows, cfg)
     assert len(kept) == 1
-    assert excluded == {"empty_ratio_high": 1, "label_inconsistent": 1}
+    assert excluded == {"empty_ratio_high": 1, "label_inconsistent": 1, "th_out_of_range": 0}
+
+
+def test_filter_windows_excludes_th_out_of_range() -> None:
+    cfg = WindowingConfig(window_seconds=20)
+    windows = [
+        {"empty_ratio": 0.0, "label_consistency": 1.0, "th_out_of_range": True},
+        {"empty_ratio": 0.0, "label_consistency": 1.0, "th_out_of_range": False},
+    ]
+    kept, excluded = filter_windows(windows, cfg)
+    assert len(kept) == 1
+    assert excluded["th_out_of_range"] == 1
 
 
 def test_windows_to_arrays_shape() -> None:

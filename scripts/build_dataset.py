@@ -91,6 +91,7 @@ def build_user(user_id: str, windows: list[int], output_root: Path, args: argpar
             meta["window_seconds"] = window_seconds
             meta["excluded_empty_ratio_high"] = excluded["empty_ratio_high"]
             meta["excluded_label_inconsistent"] = excluded["label_inconsistent"]
+            meta["excluded_th_out_of_range"] = excluded["th_out_of_range"]
             meta = add_subject_id(meta)
             features = compute_contact_features_batch(arrays["pressure"], user_id=user_id, threshold=args.theta_empty)
 
