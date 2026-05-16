@@ -14,8 +14,15 @@ def test_clip_outliers() -> None:
     out = clip_outliers(df)
     assert out["fsr0"].tolist() == [0, 100, 4095]
     assert pd.isna(out.loc[0, "fsr5"])
-    assert out["temp"].tolist() == [0, 25, 50]
-    assert out["humidity"].tolist() == [0, 50, 100]
+    assert out["temp"].tolist() == [25.0, 25.0, 25.0]
+    assert out["humidity"].tolist() == [50.0, 50.0, 50.0]
+
+
+def test_clip_outliers_interpolates_invalid_temperature_humidity() -> None:
+    df = pd.DataFrame({"temp": [22.0, 0.0, 24.0], "humidity": [45.0, 0.0, 55.0]})
+    out = clip_outliers(df)
+    assert out["temp"].tolist() == [22.0, 23.0, 24.0]
+    assert out["humidity"].tolist() == [45.0, 50.0, 55.0]
 
 
 def test_resample_uniform() -> None:

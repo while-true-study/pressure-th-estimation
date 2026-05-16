@@ -4,19 +4,29 @@ import numpy as np
 import pandas as pd
 
 FSR_COLUMNS = [f"fsr{i}" for i in range(6)]
+TEMP_RANGE = (10.0, 40.0)
+HUMIDITY_RANGE = (15.0, 90.0)
 
 
 def clip_outliers(df: pd.DataFrame, channel_cols: list[str] | None = None) -> pd.DataFrame:
-    """압력, 온도, 습도 값을 실험 유효 범위로 clipping한다."""
+    """압력은 센서 범위로 clipping하고, T/H 비현실값은 보간한다."""
     out = df.copy()
     channels = channel_cols or [col for col in FSR_COLUMNS if col in out.columns]
     for col in channels:
         out[col] = out[col].where(out[col].isna(), out[col].clip(0, 4095))
     if "temp" in out.columns:
-        out["temp"] = out["temp"].where(out["temp"].isna(), out["temp"].clip(0, 50))
+        out["temp"] = _clean_environment_series(out["temp"], *TEMP_RANGE)
     if "humidity" in out.columns:
-        out["humidity"] = out["humidity"].where(out["humidity"].isna(), out["humidity"].clip(0, 100))
+        out["humidity"] = _clean_environment_series(out["humidity"], *HUMIDITY_RANGE)
     return out
+
+
+def _clean_environment_series(series: pd.Series, lower: float, upper: float) -> pd.Series:
+    values = pd.to_numeric(series, errors="coerce")
+    values = values.mask((values < lower) | (values > upper))
+    values = values.interpolate(method="linear", limit=5, limit_direction="both")
+    values = values.ffill().bfill()
+    return values
 
 
 def resample_uniform(df: pd.DataFrame, dt: float = 2.0, tau_gap: float = 60.0) -> pd.DataFrame:
