@@ -1,9 +1,10 @@
 from pathlib import Path
+import warnings
+
 import pandas as pd
 
-# TODO: 라벨 매핑은 실제 의미 검증 후 확정해야 한다.
-KOREAN_TO_NORMALIZED = {"자리비움": "EMPTY", "위로이동": "MOVE_UP", "아래로이동": "MOVE_DOWN", "좌로이동": "MOVE_LEFT", "우로이동": "MOVE_RIGHT"}
-CODE_TO_NORMALIZED = {"DM": "?", "NM": "?", "RM": "?"}  # TODO: 실제 의미 검증 필요
+from src.data.labels import get_user01_phase, normalize_label
+
 FSR_COLUMNS = [f"fsr{i}" for i in range(6)]
 
 def load_log_file(path: str | Path, user_id: str, period: str) -> pd.DataFrame:
@@ -26,7 +27,11 @@ def load_user_data(user_id: str, base_path: str | Path = "data/raw") -> pd.DataF
             continue
         frame["session_id"] = f"{user_id}_{idx:04d}"
         frames.append(frame)
-    return pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()
+    data = pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()
+    if user_id == "user01" and not data.empty:
+        _warn_user01_missing_day(data)
+        data["phase"] = data["timestamp"].map(get_user01_phase)
+    return data
 
 def _parse_line(line: str) -> list[str]:
     text = line.strip().rstrip('",')
@@ -49,8 +54,7 @@ def _build_frame(
     frame[numeric_cols] = frame[numeric_cols].apply(pd.to_numeric, errors="coerce")
     frame["timestamp"] = _parse_timestamps(frame["timestamp_raw"], path, period)
     frame["event"], label_clean = _extract_event(frame["label_raw"])
-    mapping = KOREAN_TO_NORMALIZED | CODE_TO_NORMALIZED
-    frame["label_normalized"] = label_clean.map(mapping).fillna(label_clean)
+    frame["label_normalized"] = label_clean.map(normalize_label)
     frame["user_id"] = user_id
     frame["period"] = period
     frame["source_file"] = str(path)
@@ -94,3 +98,11 @@ def _extract_event(labels: pd.Series) -> tuple[pd.Series, pd.Series]:
         events.loc[event_mask] = split.str[0].str.replace("EVENT:", "", regex=False)
         clean.loc[event_mask] = split.str[1]
     return events, clean
+
+def _warn_user01_missing_day(frame: pd.DataFrame) -> None:
+    missing_day = pd.Timestamp("2025-11-12").date()
+    if not frame["timestamp"].dt.date.eq(missing_day).any():
+        warnings.warn(
+            "user01 has known missing data on 2025-11-12; exclude this day from analyses.",
+            stacklevel=2,
+        )
