@@ -37,28 +37,39 @@ def extract_windows(df: pd.DataFrame, config: WindowingConfig, user_id: str) -> 
     for session_id, session in df.sort_values("timestamp").groupby("session_id"):
         if len(session) < config.window_length:
             continue
+        session = session.reset_index(drop=True)
+        pressure = session[FSR_COLUMNS].to_numpy(dtype=float, copy=False)
+        labels = session["label_normalized"].astype(str).to_numpy()
+        is_empty = session["is_empty"].to_numpy(dtype=float)
+        temp = session["temp"].to_numpy(dtype=float)
+        humidity = session["humidity"].to_numpy(dtype=float)
+        timestamps = pd.to_datetime(session["timestamp"]).to_numpy()
+        period = str(session["period"].iloc[0]) if "period" in session.columns else ""
+        phase = str(session["phase"].iloc[0]) if "phase" in session.columns else None
         for win_idx, start in enumerate(range(0, len(session) - config.window_length + 1, config.stride_length)):
-            chunk = session.iloc[start : start + config.window_length]
-            labels = chunk["label_normalized"].astype(str)
-            distribution = labels.value_counts(normalize=True).to_dict()
-            label_mode = max(distribution, key=distribution.get)
+            end = start + config.window_length
+            window_labels = labels[start:end]
+            label_values, counts = np.unique(window_labels, return_counts=True)
+            mode_pos = int(np.argmax(counts))
+            label_mode = str(label_values[mode_pos])
+            distribution = {str(label): float(count / config.window_length) for label, count in zip(label_values, counts, strict=True)}
             windows.append(
                 {
                     "window_id": f"{session_id}_w{win_idx:04d}",
                     "session_id": str(session_id),
                     "user_id": user_id,
-                    "period": str(chunk["period"].iloc[0]) if "period" in chunk.columns else "",
-                    "phase": str(chunk["phase"].iloc[0]) if "phase" in chunk.columns else None,
-                    "start_time": chunk["timestamp"].iloc[0],
-                    "end_time": chunk["timestamp"].iloc[-1],
-                    "pressure": chunk[FSR_COLUMNS].to_numpy(dtype=float),
+                    "period": period,
+                    "phase": phase,
+                    "start_time": pd.Timestamp(timestamps[start]),
+                    "end_time": pd.Timestamp(timestamps[end - 1]),
+                    "pressure": pressure[start:end],
                     "label_mode": label_mode,
                     "label_consistency": float(distribution[label_mode]),
                     "label_distribution": distribution,
-                    "temperature": float(chunk["temp"].mean()),
-                    "humidity": float(chunk["humidity"].mean()),
-                    "empty_ratio": float(chunk["is_empty"].mean()),
-                    "n_samples": len(chunk),
+                    "temperature": float(np.nanmean(temp[start:end])),
+                    "humidity": float(np.nanmean(humidity[start:end])),
+                    "empty_ratio": float(np.nanmean(is_empty[start:end])),
+                    "n_samples": config.window_length,
                 }
             )
     return windows
@@ -77,7 +88,7 @@ def filter_windows(windows: list[dict[str, Any]], config: WindowingConfig) -> tu
             continue
         kept.append(window)
     total = len(windows)
-    print(f"[filter_windows] kept={len(kept)}/{total}, excluded={excluded}")
+    print(f"[filter_windows] kept={len(kept)}/{total}, excluded={excluded}", flush=True)
     return kept, excluded
 
 
