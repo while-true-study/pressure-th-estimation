@@ -6,6 +6,21 @@ Smart bedding pressure sensor based temperature and humidity regression research
 
 ## Project Structure
 
+## Progress
+
+- [x] Project scaffold and CI setup
+- [x] Multi-period data loader (user01, mrs_park)
+- [x] Label mapping verification (Korean ↔ DM/NM/UM/LM/RM)
+- [x] Data dictionary and subject timeline
+- [x] Phase-based analysis (sensor change at 2026-01-25 confirmed)
+- [ ] Contact structure features (entropy, CoP, area, concentration)
+- [ ] Movement features (replicating baseline v5a~v5d)
+- [ ] Preprocessing & windowing pipeline
+- [ ] Model implementation (TCN, CNN-BiLSTM, Fusion)
+- [ ] LOSO + user-adaptive fine-tuning
+- [ ] Statistical validation
+- [ ] Paper writing
+
 ## Installation
 
 ## Development setup
