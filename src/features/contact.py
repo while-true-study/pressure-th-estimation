@@ -2,15 +2,16 @@ from __future__ import annotations
 
 import numpy as np
 
-# User01 (6채널) - 2x3 grid 가정. 실제 배치는 EDA로 검증 필요.
-# 일단 매트 좌표계: x=좌(-1)->우(+1), y=하(-1)->상(+1)
+# Verified from phase_4 data: MOVE_LEFT activates fsr2/fsr5 (left side),
+# MOVE_RIGHT activates fsr0/fsr3 (right side).
+# Coordinate system: x positive=right, y positive=top (user-facing).
 USER01_SENSOR_COORDS_2x3 = {
-    0: (-1.0, 1.0),  # 좌상
+    0: (1.0, 1.0),  # 우상
     1: (0.0, 1.0),  # 중상
-    2: (1.0, 1.0),  # 우상
-    3: (-1.0, -1.0),  # 좌하
+    2: (-1.0, 1.0),  # 좌상
+    3: (1.0, -1.0),  # 우하
     4: (0.0, -1.0),  # 중하
-    5: (1.0, -1.0),  # 우하
+    5: (-1.0, -1.0),  # 좌하
 }
 
 # Mrs.Park (5채널) - 배치 불명. 일단 1x5 가정.

@@ -42,7 +42,7 @@ def test_single_channel_active_window() -> None:
     assert entropy["normalized_entropy_mean"] == pytest.approx(0)
     assert concentration["top1_ratio_mean"] == pytest.approx(1)
     assert concentration["top2_ratio_mean"] == pytest.approx(1)
-    assert cop["cop_x_mean"] == pytest.approx(1)
+    assert cop["cop_x_mean"] == pytest.approx(-1)
     assert cop["cop_y_mean"] == pytest.approx(1)
 
 
@@ -79,3 +79,19 @@ def test_extract_all_contact_features_sanity() -> None:
     assert "cop_path_length" in features
     assert "contact_area_mean" in features
     assert "top1_ratio_mean" in features
+
+
+def test_user01_sensor_coordinate_signs() -> None:
+    left_window = np.zeros((10, 6))
+    right_window = np.zeros((10, 6))
+    up_window = np.zeros((10, 6))
+    down_window = np.zeros((10, 6))
+    left_window[:, [2, 5]] = 1000
+    right_window[:, [0, 3]] = 1000
+    up_window[:, 1] = 1000
+    down_window[:, 4] = 1000
+
+    assert center_of_pressure(left_window, USER01_SENSOR_COORDS_2x3)["cop_x_mean"] < 0
+    assert center_of_pressure(right_window, USER01_SENSOR_COORDS_2x3)["cop_x_mean"] > 0
+    assert center_of_pressure(up_window, USER01_SENSOR_COORDS_2x3)["cop_y_mean"] > 0
+    assert center_of_pressure(down_window, USER01_SENSOR_COORDS_2x3)["cop_y_mean"] < 0
