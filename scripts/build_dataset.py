@@ -43,7 +43,13 @@ def main() -> None:
     for user_id in users:
         print(f"[build] loading {user_id}")
         raw = load_user_data(user_id)
-        processed = preprocess_pipeline(raw, user_id=user_id)
+        processed = preprocess_pipeline(
+            raw,
+            user_id=user_id,
+            dt=args.dt,
+            tau_gap=args.tau_gap,
+            theta_empty=args.theta_empty,
+        )
         print(f"[build] processed {user_id}: rows={len(processed)}")
         for window_seconds in windows:
             print(f"[build] {user_id} w{window_seconds}")
@@ -56,6 +62,7 @@ def main() -> None:
             meta["window_seconds"] = window_seconds
             meta["excluded_empty_ratio_high"] = excluded["empty_ratio_high"]
             meta["excluded_label_inconsistent"] = excluded["label_inconsistent"]
+            meta = add_subject_id(meta)
             out_dir = output_root / user_id / f"w{window_seconds}"
             save_windowed_dataset(arrays, meta, out_dir)
             features = compute_contact_features_batch(arrays["pressure"], user_id=user_id, threshold=args.theta_empty)
@@ -64,7 +71,7 @@ def main() -> None:
             all_meta.append(meta)
 
     if all_meta:
-        combined = add_subject_id(pd.concat(all_meta, ignore_index=True))
+        combined = pd.concat(all_meta, ignore_index=True)
         folds = loso_folds(combined)
         save_splits(folds, output_root / "loso_splits.json")
         print(f"[build] saved LOSO folds: {len(folds)} -> {output_root / 'loso_splits.json'}")

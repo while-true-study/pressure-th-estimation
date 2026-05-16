@@ -16,9 +16,10 @@ from src.features.contact import (
 def compute_contact_features_batch(pressure_array: np.ndarray, user_id: str, threshold: float = 100) -> pd.DataFrame:
     """윈도우 압력 배열 전체에 대해 Contact Structure Features를 계산한다."""
     coords = _coords_for_user(user_id)
+    pressure = _adapt_pressure_array(pressure_array, user_id)
     rows = [
         extract_all_contact_features(window, coords, threshold=threshold)
-        for window in tqdm(pressure_array, desc=f"contact_features:{user_id}")
+        for window in tqdm(pressure, desc=f"contact_features:{user_id}")
     ]
     return pd.DataFrame(rows)
 
@@ -37,3 +38,9 @@ def _coords_for_user(user_id: str) -> dict[int, tuple[float, float]]:
     if user_id == "mrs_park":
         return MRS_PARK_SENSOR_COORDS_1x5
     raise ValueError(f"Unknown user_id for contact features: {user_id}")
+
+
+def _adapt_pressure_array(pressure_array: np.ndarray, user_id: str) -> np.ndarray:
+    if user_id == "mrs_park" and pressure_array.shape[-1] == 6 and np.isnan(pressure_array[..., 5]).all():
+        return pressure_array[..., :5]
+    return pressure_array

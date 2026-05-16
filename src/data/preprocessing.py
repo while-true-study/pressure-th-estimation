@@ -19,21 +19,30 @@ def clip_outliers(df: pd.DataFrame, channel_cols: list[str] | None = None) -> pd
     return out
 
 
-def resample_uniform(df: pd.DataFrame, dt: float = 2.0) -> pd.DataFrame:
+def resample_uniform(df: pd.DataFrame, dt: float = 2.0, tau_gap: float = 60.0) -> pd.DataFrame:
     """timestamp 기준으로 dt초 균일 간격 리샘플링을 수행한다."""
     if df.empty:
         return df.copy()
-    out = df.sort_values("timestamp").set_index("timestamp")
-    before = len(out)
+    sorted_df = df.sort_values("timestamp").copy()
+    before = len(sorted_df)
     freq = f"{int(dt * 1000)}ms"
-    numeric_cols = [c for c in [*FSR_COLUMNS, "temp", "humidity"] if c in out.columns]
-    label_cols = [c for c in ["label_normalized", "label_raw", "event", "user_id", "period", "phase"] if c in out.columns]
-    resampled = out[numeric_cols].resample(freq).mean().interpolate(method="linear")
+    gap = sorted_df["timestamp"].diff().dt.total_seconds().fillna(0)
+    sorted_df["_resample_segment"] = (gap >= tau_gap).cumsum()
+    frames = [_resample_segment(seg.drop(columns="_resample_segment"), freq) for _, seg in sorted_df.groupby("_resample_segment")]
+    result = pd.concat(frames, ignore_index=True) if frames else sorted_df.drop(columns="_resample_segment")
+    print(f"[resample_uniform] rows: {before} -> {len(result)}")
+    return result
+
+
+def _resample_segment(segment: pd.DataFrame, freq: str) -> pd.DataFrame:
+    numeric_cols = [c for c in [*FSR_COLUMNS, "temp", "humidity"] if c in segment.columns]
+    label_cols = [c for c in ["label_normalized", "label_raw", "event", "user_id", "period", "phase"] if c in segment.columns]
+    numeric = segment.groupby("timestamp")[numeric_cols].mean()
+    labels = segment.groupby("timestamp")[label_cols].last() if label_cols else pd.DataFrame(index=numeric.index)
+    resampled = numeric.resample(freq).mean().interpolate(method="linear")
     for col in label_cols:
-        resampled[col] = out[col].resample(freq).ffill().bfill()
-    resampled = resampled.reset_index()
-    print(f"[resample_uniform] rows: {before} -> {len(resampled)}")
-    return resampled
+        resampled[col] = labels[col].resample(freq).ffill().bfill()
+    return resampled.reset_index()
 
 
 def split_sessions(df: pd.DataFrame, tau_gap: float = 60.0) -> pd.DataFrame:
@@ -80,18 +89,25 @@ def mark_empty(df: pd.DataFrame, theta_empty: float = 100) -> pd.DataFrame:
     return out
 
 
-def preprocess_pipeline(df: pd.DataFrame, user_id: str) -> pd.DataFrame:
+def preprocess_pipeline(
+    df: pd.DataFrame,
+    user_id: str,
+    dt: float = 2.0,
+    tau_gap: float = 60.0,
+    theta_empty: float = 100,
+) -> pd.DataFrame:
     """클리핑, 리샘플링, 세션 분리, 파생변수, empty 표시를 순차 적용한다."""
     out = df.copy()
     if "user_id" not in out.columns:
         out["user_id"] = user_id
-    for name, func in [
-        ("clip_outliers", clip_outliers),
-        ("resample_uniform", resample_uniform),
-        ("split_sessions", split_sessions),
-        ("add_pressure_derivatives", add_pressure_derivatives),
-        ("mark_empty", mark_empty),
-    ]:
+    steps = [
+        ("clip_outliers", lambda frame: clip_outliers(frame)),
+        ("resample_uniform", lambda frame: resample_uniform(frame, dt=dt, tau_gap=tau_gap)),
+        ("split_sessions", lambda frame: split_sessions(frame, tau_gap=tau_gap)),
+        ("add_pressure_derivatives", lambda frame: add_pressure_derivatives(frame)),
+        ("mark_empty", lambda frame: mark_empty(frame, theta_empty=theta_empty)),
+    ]
+    for name, func in steps:
         out = func(out)
         missing = int(out.isna().sum().sum())
         print(f"[{name}] rows={len(out)}, missing={missing}")
