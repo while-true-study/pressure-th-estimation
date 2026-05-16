@@ -74,10 +74,12 @@ def test_extract_all_contact_features_sanity() -> None:
 
     features = extract_all_contact_features(window, USER01_SENSOR_COORDS_2x3)
 
-    assert 20 <= len(features) <= 30
-    assert "entropy_mean" in features
+    assert 15 <= len(features) <= 25
+    assert "normalized_entropy_mean" in features
+    assert "entropy_mean" not in features
     assert "cop_path_length" in features
-    assert "contact_area_mean" in features
+    assert "contact_ratio_mean" in features
+    assert "contact_area_mean" not in features
     assert "top1_ratio_mean" in features
 
 

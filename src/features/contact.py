@@ -109,13 +109,17 @@ def pressure_concentration_ratio(window: np.ndarray, eps: float = 1e-9) -> dict[
 def extract_all_contact_features(
     window: np.ndarray, sensor_coords: dict[int, tuple[float, float]], threshold: float = 100
 ) -> dict[str, float]:
-    """Contact Structure Feature 전체를 하나의 dict로 반환한다."""
-    return (
-        pressure_distribution_entropy(window)
+    """중복을 제거한 Contact Structure Feature dict를 반환한다."""
+    entropy = pressure_distribution_entropy(window)
+    area = contact_area(window, threshold=threshold)
+    features = (
+        {key: value for key, value in entropy.items() if key.startswith("normalized_entropy_")}
         | center_of_pressure(window, sensor_coords)
-        | contact_area(window, threshold=threshold)
+        | {key: value for key, value in area.items() if key != "contact_area_mean"}
         | pressure_concentration_ratio(window)
     )
+    # Redundant features removed from aggregated dict. Individual functions still available.
+    return features
 
 
 def _as_2d_float(window: np.ndarray) -> np.ndarray:
