@@ -15,7 +15,7 @@ Smart bedding pressure sensor based temperature and humidity regression research
 - [x] Phase-based analysis (sensor change at 2026-01-25 confirmed)
 - [ ] Contact structure features (entropy, CoP, area, concentration)
 - [ ] Movement features (replicating baseline v5a~v5d)
-- [ ] Preprocessing & windowing pipeline
+- [x] Preprocessing & windowing pipeline
 - [ ] Model implementation (TCN, CNN-BiLSTM, Fusion)
 - [ ] LOSO + user-adaptive fine-tuning
 - [ ] Statistical validation
