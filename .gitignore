@@ -1,6 +1,9 @@
 # Raw and processed data (industry collaboration - never commit)
 data/raw/**
 !data/raw/.gitkeep
+!data/raw/README.md
+!data/raw/user02/
+!data/raw/user03/
 !data/raw/*/.gitkeep
 data/interim/**
 !data/interim/.gitkeep
