@@ -1,0 +1,28 @@
+experiment_name: tcn_raw_targetnorm_subjectbalanced_alpha025
+experiment_mode: baseline_replication_split
+subjects:
+  - user01
+  - user02
+  - user03
+dataset_policy: src.data.dataset_policy
+window_lengths: [20, 30, 40]
+feature_type: raw_only
+movement_version: null
+target_normalization: true
+sampling:
+  strategy: subject_balanced
+  alpha: 0.25
+  replacement: true
+  num_samples_per_epoch: auto
+model:
+  family: tcn
+  input_type: raw_pressure
+  dropout: 0.2
+training:
+  optimizer: Adam
+  lr: 0.001
+  batch_size: 256
+  max_epochs: 80
+  early_stopping_patience: 10
+  scheduler: ReduceLROnPlateau
+metrics: [MAE_T, MAE_H, RMSE_T, RMSE_H, MAE_mean, RMSE_mean]
