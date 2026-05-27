@@ -1,0 +1,5 @@
+comparison,baseline,candidate,baseline_MAE_mean,candidate_MAE_mean,micro_improvement_pct,baseline_macro_MAE_mean,candidate_macro_MAE_mean,macro_improvement_pct,label
+Raw + Contact vs Raw,raw,raw_plus_contact,5.756925761604596,5.548889984810596,3.613660926140131,7.132102505014903,6.465895473898925,9.340962649478719,accuracy_and_robustness_improvement
+Raw + Movement + Contact vs Raw + Movement,raw_plus_movement_v5d,raw_plus_movement_contact_v5d,5.453602921588041,5.540835891202453,-1.599547507742104,6.329976133739464,6.2094494537130265,1.9040621556851909,robustness_oriented_improvement
+Raw + Movement + Contact vs Raw,raw,raw_plus_movement_contact_v5d,5.756925761604596,5.540835891202453,3.7535636093023705,7.132102505014903,6.2094494537130265,12.93662073214901,accuracy_and_robustness_improvement
+Raw + Contact vs Raw + Movement,raw_plus_movement_v5d,raw_plus_contact,5.453602921588041,5.548889984810596,-1.7472314099980044,6.329976133739464,6.465895473898925,-2.147233058826178,not_useful

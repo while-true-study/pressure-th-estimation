@@ -1,0 +1,9 @@
+window,comparison_name,baseline_condition,candidate_condition,baseline_MAE_mean,candidate_MAE_mean,micro_improvement_pct,baseline_macro_MAE_mean,candidate_macro_MAE_mean,macro_improvement_pct,interpretation
+20,Raw + Contact vs Raw,raw,raw_plus_contact,5.720372776685032,5.614551777530024,1.8498969085775487,7.230105912898857,6.21009792165946,14.10778768011757,accuracy_improvement
+20,Raw + Contact vs Raw + Movement,raw_plus_movement_v5c,raw_plus_contact,5.58154559732045,5.614551777530024,-0.5913448100364741,6.496162994967778,6.21009792165946,4.403600610543751,robustness_oriented
+20,Raw + Movement + Contact vs Raw,raw,raw_plus_movement_contact_v5c,5.720372776685032,5.641932055307166,1.3712519173151325,7.230105912898857,6.159186318593025,14.811948914818245,accuracy_improvement
+20,Raw + Movement + Contact vs Raw + Movement,raw_plus_movement_v5c,raw_plus_movement_contact_v5c,5.58154559732045,5.641932055307166,-1.0818949148369477,6.496162994967778,6.159186318593025,5.187318677745476,robustness_oriented
+30,Raw + Contact vs Raw,raw,raw_plus_contact,5.778799281129068,5.590731186755734,3.2544493280373734,7.405490715469436,6.485229983916259,12.42673533613149,accuracy_improvement
+30,Raw + Contact vs Raw + Movement,raw_plus_movement_v5c,raw_plus_contact,5.702746219821256,5.590731186755734,1.9642296666856123,6.497626141208586,6.485229983916259,0.19077978669331125,accuracy_improvement
+30,Raw + Movement + Contact vs Raw,raw,raw_plus_movement_contact_v5c,5.778799281129068,5.592531707855852,3.2232919714218276,7.405490715469436,6.48174151590101,12.473841843306788,accuracy_improvement
+30,Raw + Movement + Contact vs Raw + Movement,raw_plus_movement_v5c,raw_plus_movement_contact_v5c,5.702746219821256,5.592531707855852,1.9326567887998698,6.497626141208586,6.48174151590101,0.24446813285906718,accuracy_improvement
