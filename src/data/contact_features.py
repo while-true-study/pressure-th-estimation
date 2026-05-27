@@ -28,12 +28,15 @@ def save_contact_features(features_df: pd.DataFrame, meta_df: pd.DataFrame, outp
     """window_id를 붙인 contact feature CSV를 저장한다."""
     output = Path(output_path)
     output.parent.mkdir(parents=True, exist_ok=True)
-    result = pd.concat([meta_df[["window_id"]].reset_index(drop=True), features_df.reset_index(drop=True)], axis=1)
+    if meta_df.empty or "window_id" not in meta_df.columns:
+        result = pd.DataFrame(columns=["window_id"])
+    else:
+        result = pd.concat([meta_df[["window_id"]].reset_index(drop=True), features_df.reset_index(drop=True)], axis=1)
     result.to_csv(output, index=False)
 
 
 def _coords_for_user(user_id: str) -> dict[int, tuple[float, float]]:
-    if user_id.startswith("user01"):
+    if user_id.startswith("user01") or user_id in {"user02", "user03"}:
         return USER01_SENSOR_COORDS_2x3
     if user_id == "mrs_park":
         return MRS_PARK_SENSOR_COORDS_1x5
