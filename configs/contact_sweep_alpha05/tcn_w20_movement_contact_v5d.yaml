@@ -1,0 +1,26 @@
+experiment_name: tcn_w20_movement_contact_v5d
+experiment_mode: baseline_replication_split
+window_lengths: [20]
+device: auto
+model:
+  family: tcn
+  dropout: 0.2
+feature_type: raw_plus_movement_plus_contact
+movement_version: v5d
+target_normalization: true
+sampling:
+  strategy: subject_balanced
+  alpha: 0.5
+  replacement: true
+  num_samples_per_epoch: auto
+training:
+  optimizer: Adam
+  lr: 0.001
+  batch_size: 256
+  max_epochs: 80
+  early_stopping_patience: 10
+  scheduler: ReduceLROnPlateau
+  num_workers: 2
+  pin_memory: true
+  persistent_workers: true
+  prefetch_factor: 2
