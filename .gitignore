@@ -45,6 +45,7 @@ Thumbs.db
 wandb/
 runs/
 logs/
+outputs/
 
 # Raw spreadsheet data
 *.xlsx
