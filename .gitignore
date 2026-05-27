@@ -46,6 +46,15 @@ wandb/
 runs/
 logs/
 outputs/
+outputs/**/best_model.pt
+outputs/**/predictions_test.csv
+outputs/**/logs/
+
+# Submission/private evidence
+papers/**/submission_confirmation*
+papers/**/*.eml
+archive/
+submissions/
 
 # Raw spreadsheet data
 *.xlsx
