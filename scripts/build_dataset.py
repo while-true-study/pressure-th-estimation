@@ -14,7 +14,15 @@ sys.path.insert(0, str(PROJECT_ROOT))
 from src.data.contact_features import compute_contact_features_batch, save_contact_features
 from src.data.loader import load_user_data
 from src.data.preprocessing import preprocess_pipeline
-from src.data.splits import add_subject_id, loso_folds, save_splits
+from src.data.splits import (
+    add_subject_columns,
+    auxiliary_split_summary,
+    baseline_replication_split,
+    pending_loso_not_for_main_results,
+    pragmatic_sequence_loso_folds,
+    save_splits,
+    strict_main_timeseries_folds,
+)
 from src.data.windowing import (
     WindowingConfig,
     extract_windows,
@@ -23,11 +31,16 @@ from src.data.windowing import (
     windows_to_arrays,
 )
 
+SUPPORTED_USERS = ["user01", "user02", "user03", "mrs_park"]
+SUPPORTED_WINDOWS = [20, 30, 40]
+
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Build processed pressure-window datasets.")
-    parser.add_argument("--user", choices=["user01", "mrs_park", "all"], required=True)
-    parser.add_argument("--window", choices=["20", "30", "40", "all"], default="all")
+    parser.add_argument("--subjects", nargs="+", choices=[*SUPPORTED_USERS, "all"])
+    parser.add_argument("--user", choices=[*SUPPORTED_USERS, "all"])
+    parser.add_argument("--windows", nargs="+", choices=["20", "30", "40", "all"])
+    parser.add_argument("--window", choices=["20", "30", "40", "all"])
     parser.add_argument("--output-root", default="data/processed")
     parser.add_argument("--theta-empty", type=float, default=100)
     parser.add_argument("--tau-gap", type=float, default=60)
@@ -38,21 +51,42 @@ def parse_args() -> argparse.Namespace:
 def main() -> None:
     started = perf_counter()
     args = parse_args()
-    users = ["user01", "mrs_park"] if args.user == "all" else [args.user]
-    windows = [20, 30, 40] if args.window == "all" else [int(args.window)]
+    users = _resolve_users(args)
+    windows = _resolve_windows(args)
     output_root = Path(args.output_root)
-    all_meta: list[pd.DataFrame] = []
 
     for user_id in users:
-        user_meta = build_user(user_id, windows, output_root, args)
-        all_meta.extend(user_meta)
+        build_user(user_id, windows, output_root, args)
 
-    if all_meta:
-        combined = pd.concat(all_meta, ignore_index=True)
-        folds = loso_folds(combined)
-        save_splits(folds, output_root / "loso_splits.json")
-        print(f"[build] saved LOSO folds: {len(folds)} -> {output_root / 'loso_splits.json'}", flush=True)
+    combined = collect_processed_meta(output_root)
+    if not combined.empty:
+        combined = add_subject_columns(combined)
+        split_payload = {
+            "strict_main_timeseries": strict_main_timeseries_folds(combined, subject_col="subject_id"),
+            "pragmatic_sequence_loso": pragmatic_sequence_loso_folds(combined, subject_col="subject_id"),
+            "pending_loso_not_for_main_results": pending_loso_not_for_main_results(combined, subject_col="subject_id"),
+            "auxiliary": auxiliary_split_summary(combined),
+        }
+        save_splits(split_payload, output_root / "loso_splits.json")
+        baseline_payload = baseline_replication_split(combined, subject_col="subject_id")
+        save_splits(baseline_payload, output_root / "baseline_replication_splits.json")
+        print(f"[build] saved split summary -> {output_root / 'loso_splits.json'}", flush=True)
+        print(f"[build] saved baseline replication split -> {output_root / 'baseline_replication_splits.json'}", flush=True)
     print(f"[build] total_elapsed={perf_counter() - started:.2f}s", flush=True)
+
+
+def _resolve_users(args: argparse.Namespace) -> list[str]:
+    raw = args.subjects or ([args.user] if args.user else ["all"])
+    if "all" in raw:
+        return SUPPORTED_USERS
+    return list(dict.fromkeys(raw))
+
+
+def _resolve_windows(args: argparse.Namespace) -> list[int]:
+    raw = args.windows or ([args.window] if args.window else ["all"])
+    if "all" in raw:
+        return SUPPORTED_WINDOWS
+    return [int(item) for item in raw]
 
 
 def build_user(user_id: str, windows: list[int], output_root: Path, args: argparse.Namespace) -> list[pd.DataFrame]:
@@ -92,7 +126,7 @@ def build_user(user_id: str, windows: list[int], output_root: Path, args: argpar
             meta["excluded_empty_ratio_high"] = excluded["empty_ratio_high"]
             meta["excluded_label_inconsistent"] = excluded["label_inconsistent"]
             meta["excluded_th_out_of_range"] = excluded["th_out_of_range"]
-            meta = add_subject_id(meta)
+            meta = add_subject_columns(meta)
             features = compute_contact_features_batch(arrays["pressure"], user_id=user_id, threshold=args.theta_empty)
 
             window_parts[window_seconds]["arrays"].append(arrays)
@@ -149,13 +183,31 @@ def concat_arrays(array_parts: list[dict[str, np.ndarray]]) -> dict[str, np.ndar
     }
 
 
+def collect_processed_meta(output_root: Path) -> pd.DataFrame:
+    frames: list[pd.DataFrame] = []
+    for user_id in SUPPORTED_USERS:
+        for window_seconds in SUPPORTED_WINDOWS:
+            meta_path = output_root / user_id / f"w{window_seconds}" / "meta.csv"
+            if not meta_path.exists():
+                continue
+            frame = pd.read_csv(meta_path, low_memory=False)
+            frame["window_seconds"] = frame.get("window_seconds", window_seconds)
+            frames.append(frame)
+    return pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()
+
+
 def print_phase_summary(user_id: str, window_seconds: int, stats: list[dict], meta: pd.DataFrame) -> None:
     stats_df = pd.DataFrame(stats)
     print(f"[summary] {user_id} w{window_seconds} phase stats", flush=True)
     print(stats_df.to_string(index=False), flush=True)
     if not meta.empty and "subject_id" in meta.columns:
-        print(f"[summary] {user_id} w{window_seconds} subject windows", flush=True)
+        print(f"[summary] {user_id} w{window_seconds} main subject windows", flush=True)
         print(meta.groupby("subject_id").size().to_string(), flush=True)
+    if not meta.empty and "aux_subject_id" in meta.columns:
+        aux = meta.dropna(subset=["aux_subject_id"])
+        if not aux.empty:
+            print(f"[summary] {user_id} w{window_seconds} auxiliary subject windows", flush=True)
+            print(aux.groupby("aux_subject_id").size().to_string(), flush=True)
     if not meta.empty and "phase" in meta.columns:
         print(f"[summary] {user_id} w{window_seconds} phase windows", flush=True)
         print(meta.groupby("phase").size().to_string(), flush=True)

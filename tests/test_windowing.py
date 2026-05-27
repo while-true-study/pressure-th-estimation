@@ -12,7 +12,7 @@ def _frame(n: int = 30) -> pd.DataFrame:
             "user_id": ["u"] * n,
             "period": ["p"] * n,
             "phase": ["phase"] * n,
-            "label_normalized": ["MOVE_LEFT"] * n,
+            "label_normalized": ["LM"] * n,
             "temp": [25.0] * n,
             "humidity": [50.0] * n,
             **{f"fsr{i}": [200.0] * n for i in range(6)},
@@ -33,7 +33,7 @@ def test_extract_windows_count() -> None:
     windows = extract_windows(_frame(30), cfg, user_id="u")
     assert len(windows) == 5
     assert windows[0]["pressure"].shape == (10, 6)
-    assert windows[0]["label_mode"] == "MOVE_LEFT"
+    assert windows[0]["label_mode"] == "LM"
 
 
 def test_filter_windows() -> None:

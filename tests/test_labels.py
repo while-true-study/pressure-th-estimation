@@ -6,15 +6,17 @@ from src.data.labels import get_user01_phase, normalize_label
 @pytest.mark.parametrize(
     ("raw_label", "expected"),
     [
-        ("자리비움", "EMPTY"),
-        ("위로이동", "MOVE_UP"),
-        ("아래로이동", "MOVE_DOWN"),
-        ("좌로이동", "MOVE_LEFT"),
-        ("우로이동", "MOVE_RIGHT"),
-        ("LM", "MOVE_LEFT"),
-        ("RM", "MOVE_RIGHT"),
-        ("EVENT:AHON LM", "MOVE_LEFT"),
-        ("BHSDOWN RM", "MOVE_RIGHT"),
+        ("자리비움", "NM"),
+        ("위로이동", "UM"),
+        ("아래로이동", "DM"),
+        ("좌로이동", "LM"),
+        ("우로이동", "RM"),
+        ("LM", "LM"),
+        ("RM", "RM"),
+        ("EVENT:AHON LM", "LM"),
+        ("BHSDOWN RM", "RM"),
+        ("[NVS] 저장: targetTemperature=30", "[NVS] 저장: targetTemperature=30"),
+        ("AUTO_HEATER_ON", "AUTO_HEATER_ON"),
     ],
 )
 def test_normalize_label(raw_label: str, expected: str) -> None:

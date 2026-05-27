@@ -3,20 +3,22 @@ from __future__ import annotations
 import pandas as pd
 
 KOREAN_TO_NORMALIZED = {
-    "자리비움": "EMPTY",
-    "위로이동": "MOVE_UP",
-    "아래로이동": "MOVE_DOWN",
-    "좌로이동": "MOVE_LEFT",
-    "우로이동": "MOVE_RIGHT",
+    "자리비움": "NM",
+    "위로이동": "UM",
+    "아래로이동": "DM",
+    "좌로이동": "LM",
+    "우로이동": "RM",
 }
 
 CODE_TO_NORMALIZED = {
-    "NM": "EMPTY",
-    "UM": "MOVE_UP",
-    "DM": "MOVE_DOWN",
-    "LM": "MOVE_LEFT",
-    "RM": "MOVE_RIGHT",
+    "NM": "NM",
+    "UM": "UM",
+    "DM": "DM",
+    "LM": "LM",
+    "RM": "RM",
 }
+
+MOVEMENT_LABELS = set(KOREAN_TO_NORMALIZED) | set(CODE_TO_NORMALIZED)
 
 # EVENT 라벨은 모델 입력에는 사용하지 않으나 메타정보로 보존한다.
 EVENT_CODES = {
@@ -44,6 +46,12 @@ EVENT_CODES = {
     "BURST_HOT_STEP_DOWN": "가열버스트단계하강",
     "BURST_HOT_NEAR_TARGET_STEP_DOWN": "목표온도근처가열버스트단계하강",
     "SET_CHATIDS": "알림채팅ID설정",
+    "SET_TEMP": "목표온도설정",
+    "SET_LIMIT": "상한설정",
+    "SET_MIN_LIMIT": "하한설정",
+    "MANUAL_MODE": "수동모드",
+    "MANUAL_ON": "수동ON",
+    "MANUAL_OFF": "수동OFF",
 }
 
 # 임상/하드웨어 이벤트는 phase 분리에 사용한다.
@@ -78,17 +86,17 @@ def get_user01_phase(timestamp: object) -> str:
     return "phase_7_heating"
 
 
-def normalize_label(raw_label: str) -> str:
-    """한글/영문 라벨을 정규화하고 EVENT가 섞이면 movement만 추출한다."""
+def normalize_label(raw_label: object) -> str:
+    """자세 라벨만 NM/UM/DM/LM/RM로 정규화하고 시스템 라벨은 그대로 둔다."""
     label = _strip_event(str(raw_label).strip())
     return (KOREAN_TO_NORMALIZED | CODE_TO_NORMALIZED).get(label, label)
 
 
 def _strip_event(label: str) -> str:
-    if label.startswith("EVENT:"):
-        parts = label.split(maxsplit=1)
-        return parts[1] if len(parts) > 1 else ""
+    if not label:
+        return ""
     parts = label.split()
-    if len(parts) > 1 and parts[-1] in CODE_TO_NORMALIZED:
-        return parts[-1]
+    for token in reversed(parts):
+        if token in MOVEMENT_LABELS:
+            return token
     return label

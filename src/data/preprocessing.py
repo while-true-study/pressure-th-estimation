@@ -46,7 +46,28 @@ def resample_uniform(df: pd.DataFrame, dt: float = 2.0, tau_gap: float = 60.0) -
 
 def _resample_segment(segment: pd.DataFrame, freq: str) -> pd.DataFrame:
     numeric_cols = [c for c in [*FSR_COLUMNS, "temp", "humidity"] if c in segment.columns]
-    label_cols = [c for c in ["label_normalized", "label_raw", "event", "user_id", "period", "phase"] if c in segment.columns]
+    label_cols = [
+        c
+        for c in [
+            "label_normalized",
+            "label_raw",
+            "event",
+            "user_id",
+            "period",
+            "phase",
+            "source_file",
+            "log_id",
+            "channel_count",
+            "has_fsr5",
+            "timestamp_source",
+            "reconstruction_method",
+            "reconstruction_quality",
+            "dataset_usage",
+            "exclusion_reason",
+            "experiment_mode_eligible",
+        ]
+        if c in segment.columns
+    ]
     numeric = segment.groupby("timestamp")[numeric_cols].mean()
     labels = segment.groupby("timestamp")[label_cols].last() if label_cols else pd.DataFrame(index=numeric.index)
     resampled = numeric.resample(freq).mean().interpolate(method="linear")

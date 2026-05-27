@@ -49,6 +49,16 @@ def extract_windows(df: pd.DataFrame, config: WindowingConfig, user_id: str) -> 
         timestamps = pd.to_datetime(session["timestamp"]).to_numpy()
         period = str(session["period"].iloc[0]) if "period" in session.columns else ""
         phase = str(session["phase"].iloc[0]) if "phase" in session.columns else None
+        source_file = str(session["source_file"].iloc[0]) if "source_file" in session.columns else ""
+        log_id = str(session["log_id"].iloc[0]) if "log_id" in session.columns else ""
+        timestamp_source = str(session["timestamp_source"].iloc[0]) if "timestamp_source" in session.columns else ""
+        reconstruction_method = str(session["reconstruction_method"].iloc[0]) if "reconstruction_method" in session.columns else ""
+        reconstruction_quality = str(session["reconstruction_quality"].iloc[0]) if "reconstruction_quality" in session.columns else ""
+        dataset_usage = str(session["dataset_usage"].iloc[0]) if "dataset_usage" in session.columns else ""
+        exclusion_reason = str(session["exclusion_reason"].iloc[0]) if "exclusion_reason" in session.columns else ""
+        experiment_mode_eligible = (
+            str(session["experiment_mode_eligible"].iloc[0]) if "experiment_mode_eligible" in session.columns else ""
+        )
         for win_idx, start in enumerate(range(0, len(session) - config.window_length + 1, config.stride_length)):
             end = start + config.window_length
             window_labels = labels[start:end]
@@ -65,6 +75,14 @@ def extract_windows(df: pd.DataFrame, config: WindowingConfig, user_id: str) -> 
                     "user_id": user_id,
                     "period": period,
                     "phase": phase,
+                    "source_file": source_file,
+                    "log_id": log_id,
+                    "timestamp_source": timestamp_source,
+                    "reconstruction_method": reconstruction_method,
+                    "reconstruction_quality": reconstruction_quality,
+                    "dataset_usage": dataset_usage,
+                    "exclusion_reason": exclusion_reason,
+                    "experiment_mode_eligible": experiment_mode_eligible,
                     "start_time": pd.Timestamp(timestamps[start]),
                     "end_time": pd.Timestamp(timestamps[end - 1]),
                     "pressure": pressure[start:end],
@@ -125,11 +143,21 @@ def windows_to_arrays(windows: list[dict[str, Any]]) -> dict[str, Any]:
         "user_id",
         "period",
         "phase",
+        "source_file",
+        "log_id",
+        "timestamp_source",
+        "reconstruction_method",
+        "reconstruction_quality",
+        "dataset_usage",
+        "exclusion_reason",
+        "experiment_mode_eligible",
         "start_time",
         "end_time",
         "label_mode",
         "label_consistency",
         "empty_ratio",
+        "temperature",
+        "humidity",
     ]
     meta = pd.DataFrame([{col: w.get(col) for col in meta_cols} for w in windows])
     return {"arrays": {"pressure": pressure, "temperature": temperature, "humidity": humidity}, "meta": meta}

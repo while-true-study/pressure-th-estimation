@@ -3,7 +3,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from src.data.loader import load_log_file
+from src.data.loader import _resolve_csv_columns, load_csv_file, load_log_file
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -42,3 +42,46 @@ def test_load_log_file_sanity(
     assert frame["channel_count"].eq(channel_count).all()
     if channel_count == 5:
         assert frame["fsr5"].isna().all()
+
+
+def test_load_csv_file_sanity() -> None:
+    path = ROOT / "data/raw/user02/user2_20251004_log.csv"
+    if not path.exists():
+        pytest.skip(f"raw fixture not found: {path}")
+
+    frame = load_csv_file(path, user_id="user02", period="normal")
+
+    assert len(frame) > 0
+    assert pd.api.types.is_datetime64_any_dtype(frame["timestamp"])
+    assert frame["channel_count"].eq(6).all()
+    assert frame["has_fsr5"].all()
+    assert {"fsr0", "fsr1", "fsr2", "fsr3", "fsr4", "fsr5"}.issubset(frame.columns)
+    assert frame["timestamp_source"].eq("reconstructed_from_minute").all()
+    assert frame["reconstruction_method"].eq("minute_bucket_row_order_2s").all()
+    assert frame["reconstruction_quality"].notna().all()
+
+
+def test_csv_header_normalization_supports_aliases() -> None:
+    resolved = _resolve_csv_columns(
+        pd.Index(
+            [
+                "TS(YYYY-MM-DD HH:MM)",
+                "FSR1(A0)",
+                "FSR2",
+                "FSR3(A2)",
+                "FSR4",
+                "FSR5(A4)",
+                "FSR6",
+                "Temp(℃)",
+                "Hum(%)",
+                "Event",
+            ]
+        )
+    )
+    assert resolved["timestamp_raw"] == "TS(YYYY-MM-DD HH:MM)"
+    assert resolved["fsr0"] == "FSR1(A0)"
+    assert resolved["fsr1"] == "FSR2"
+    assert resolved["fsr5"] == "FSR6"
+    assert resolved["temp"] == "Temp(℃)"
+    assert resolved["humidity"] == "Hum(%)"
+    assert resolved["label_raw"] == "Event"
