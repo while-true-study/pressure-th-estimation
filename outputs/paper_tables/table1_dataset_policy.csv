@@ -1,0 +1,6 @@
+﻿subject_or_source,timestamp_status,paper_usage,allowed_wording,avoid_wording
+User01,second-level timestamps available,Included in pragmatic sequence-based evaluation,Can be interpreted with actual time resolution,Do not generalize User01 timestamp status to all users
+User02,no second-level timestamps,Included as row-order-preserving fixed-length pressure sequences,Fixed-length pressure sequence windows; nominal w20/w30/w40 labels,Strict elapsed-time 20/30/40-second windows
+User03,no second-level timestamps,Included as row-order-preserving fixed-length pressure sequences,Fixed-length pressure sequence windows; nominal w20/w30/w40 labels,Strict elapsed-time 20/30/40-second windows
+Mrs.Park,shape-incompatible 5-channel auxiliary data,Auxiliary only,Auxiliary/domain-shift material,Main 6-channel experiment evidence
+Excluded files,policy-excluded logs,Excluded from paper evidence,Excluded by data policy,Silently included in main results

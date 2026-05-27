@@ -1,0 +1,4 @@
+﻿nominal_window,movement_version,comparison,baseline_MAE_mean,candidate_MAE_mean,micro_improvement_pct,baseline_macro_MAE_mean,candidate_macro_MAE_mean,macro_improvement_pct,safe_interpretation
+40,v5d,Raw + Movement + Contact vs Raw + Movement,5.4536,5.5408,-1.60,6.3300,6.2094,1.90,Micro worse but macro-subject robustness improves
+30,v5c,Raw + Movement + Contact vs Raw + Movement,5.7027,5.5925,1.93,6.4976,6.4817,0.24,Micro and macro both improve
+20,v5c,Raw + Movement + Contact vs Raw + Movement,5.5815,5.6419,-1.08,6.4962,6.1592,5.19,Micro slightly worse but macro-subject robustness improves

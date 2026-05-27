@@ -1,0 +1,6 @@
+﻿topic,safe_statement,avoid_statement
+Dataset policy,User02/User03 are row-order-preserving fixed-length pressure sequences under a pragmatic sequence-based evaluation,User02/User03 have strict elapsed-time windows
+Evaluation,Report window-weighted micro MAE and macro-subject MAE,Claim strict LOSO validation
+Movement baseline,Nominal w40 v5d movement fusion improves MAE_mean by 5.27% and macro_MAE_mean by 11.25% over raw,Claim exact reproduction of the senior paper
+Contact features,Contact features support macro-subject robustness in representative settings,Claim contact always improves accuracy
+Completed experiments,Use frozen TCN baseline and representative contact results only,Claim CNN-BiLSTM or user-adaptive fine-tuning results
